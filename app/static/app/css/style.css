@@ -1,0 +1,103 @@
+/* Simple, clean CSS for the Zid prototype */
+:root{
+  --bg:#f7f8fa;
+  --card:#ffffff;
+  --muted:#6b7280;
+  --accent:#0b5cff;
+  --radius:8px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;
+  background:var(--bg);
+  color:#0f1724;
+  -webkit-font-smoothing:antialiased;
+}
+.container{
+  max-width:980px;
+  margin:28px auto;
+  padding:0 20px;
+}
+.site-header{background:linear-gradient(90deg,#fff,#fbfdff);border-bottom:1px solid #e6edf6}
+.header-inner{display:flex;align-items:center;justify-content:space-between;padding:16px 20px}
+.brand{font-weight:700;color:var(--accent);text-decoration:none;font-size:1.05rem}
+.nav a{color:#0f1724;text-decoration:none;margin-left:16px;font-weight:500}
+.nav a:hover{color:var(--accent)}
+.site-footer{border-top:1px solid #e6edf6;padding:18px 0;margin-top:48px;background:transparent}
+.footer-inner{max-width:980px;margin:0 auto;padding:0 20px;text-align:center;color:var(--muted)}
+
+.card{background:var(--card);border-radius:var(--radius);padding:18px;box-shadow:0 6px 18px rgba(11,92,255,0.04);border:1px solid rgba(15,23,36,0.04)}
+h1{margin:0 0 12px 0}
+h2{margin-top:18px;color:var(--muted);font-weight:600}
+pre{
+  background:#0f172415;
+  padding:12px;
+  border-radius:6px;
+  /* wrap long lines instead of forcing horizontal scroll */
+  white-space:pre-wrap;      /* preserve newlines, wrap long lines */
+  word-break:break-word;
+  hyphens:auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", "Courier New", monospace;
+  font-size:0.9rem;
+  line-height:1.6;
+  /* limit height and allow vertical scrolling only */
+  max-height:360px;
+  overflow-y:auto;
+  overflow-x:hidden;
+}
+
+/* JSON syntax highlighting inside pre blocks */
+.json-pre{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", "Courier New", monospace;line-height:1.6;font-size:0.9rem}
+.json-pre .key{color:#7c3aed;font-weight:600}
+.json-pre .string{color:#0b5cff}
+.json-pre .number{color:#b45309}
+.json-pre .boolean{color:#059669;font-weight:600}
+.json-pre .null{color:#6b7280;font-style:italic}
+
+/* Table styles for customers */
+.customers-table{width:100%;border-collapse:collapse;margin-top:16px}
+.customers-table th{background:#f3f4f6;padding:12px;text-align:left;font-weight:600;color:var(--muted);border-bottom:2px solid #e6edf6;font-size:0.9rem}
+.customers-table td{padding:12px;border-bottom:1px solid #e6edf6;word-break:break-word}
+.customers-table tr:hover{background:#f9fafb}
+
+/* Customer detail view */
+.customer-details{background:#f9fafb;padding:16px;border-radius:var(--radius);border-left:4px solid var(--accent);margin-top:12px}
+.detail-row{display:flex;padding:10px 0;border-bottom:1px solid #e6edf6;align-items:flex-start}
+.detail-row:last-child{border-bottom:none}
+.detail-label{font-weight:600;color:var(--muted);min-width:120px;padding-right:16px}
+.detail-value{color:#0f1724;flex:1;word-break:break-word}
+.detail-value a{color:var(--accent);text-decoration:none}
+.detail-value a:hover{text-decoration:underline}
+
+form{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+label{font-size:0.95rem;color:var(--muted)}
+input,select,button{font:inherit;padding:8px 10px;border-radius:6px;border:1px solid #dce7fb}
+button{background:var(--accent);color:white;border:none;cursor:pointer}
+button.secondary{background:transparent;border:1px solid #d1d5db;color:#111827}
+
+.row{display:flex;gap:12px}
+.col{flex:1}
+
+@media (max-width:520px){
+  .nav{display:none}
+  .header-inner{padding:12px}
+  .container{margin:16px auto;padding:0 14px}
+  form{flex-direction:column;align-items:stretch}
+  .customers-table{font-size:0.85rem}
+  .customers-table th,.customers-table td{padding:8px}
+  .detail-row{flex-direction:column}
+  .detail-label{min-width:auto;margin-bottom:4px}
+}
+
+/* Side-by-side layout for request/response */
+.side-by-side{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start;margin-bottom:12px}
+.side-box{background:transparent}
+.side-box h2{margin-top:0}
+.side-box pre{max-height:320px}
+
+@media (max-width:860px){
+  .side-by-side{grid-template-columns:1fr}
+  .side-box pre{max-height:360px}
+}

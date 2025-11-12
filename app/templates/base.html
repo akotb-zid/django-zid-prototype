@@ -1,0 +1,80 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}Zid Prototype{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'app/css/style.css' %}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/">Zid Prototype</a>
+      <nav class="nav">
+        <a href="/">Home</a>
+        <a href="/customers/?page=1&per_page=5">Customers</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <small>Prototype UI — simple, responsive, and minimal.</small>
+    </div>
+  </footer>
+
+  {% block extra_scripts %}{% endblock %}
+
+  <script>
+    // Syntax highlight JSON inside any <pre class="json-box"> elements.
+    (function(){
+      function escapeHtml(unsafe){
+        return unsafe.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function syntaxHighlight(json){
+        json = escapeHtml(json);
+        return json.replace(/("(\\u[\da-fA-F]{4}|\\\\[^u]|[^\\"])*"(\s*:)?)|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?/g, function(match){
+          var cls = 'number';
+          if (/^"/.test(match)){
+            if (/:$/.test(match)){
+              cls = 'key';
+            } else {
+              cls = 'string';
+            }
+          } else if (/true|false/.test(match)){
+            cls = 'boolean';
+          } else if (/null/.test(match)){
+            cls = 'null';
+          }
+          return '<span class="' + cls + '">' + match + '</span>';
+        });
+      }
+
+      function tryHighlight(pre){
+        var text = (pre.textContent || pre.innerText || '').trim();
+        if(!text) return;
+        pre.innerHTML = syntaxHighlight(text);
+        pre.classList.add('json-pre');
+      }
+
+      document.addEventListener('DOMContentLoaded', function(){
+        // Highlight any pre.json-box elements
+        document.querySelectorAll('pre.json-box').forEach(tryHighlight);
+
+        // Also handle callback container if it inserts a pre
+        var dbg = document.getElementById('dbgcontainer');
+        if(dbg){
+          var p = dbg.querySelector('pre');
+          if(p && !p.classList.contains('json-pre')) tryHighlight(p);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

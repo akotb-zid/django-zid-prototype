@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block title %}Customers — Zid Prototype{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1>Customers</h1>
+
+  <div class="side-by-side">
+    <div class="side-box">
+      <h2>Request</h2>
+      <pre class="json-box">{{ req|safe }}</pre>
+    </div>
+    <div class="side-box">
+      <h2>Response</h2>
+      <pre class="json-box">{{ resp|safe }}</pre>
+    </div>
+  </div>
+
+  <p><a href="/">Back to home</a></p>
+
+  <h3>List customers (pagination)</h3>
+  <form action="/customers/" method="get">
+    <label>page: <input name="page" value="1"></label>
+    <label>per_page: <input name="per_page" value="5"></label>
+    <button type="submit">List</button>
+  </form>
+
+  <h3>Get customer by ID</h3>
+  <form action="/customers/" method="get">
+    <label>customer id: <input name="customer_id"></label>
+    <button class="secondary" type="submit">Get</button>
+  </form>
+
+  {% if customers %}
+  <h2 style="margin-top:28px">Customers Data</h2>
+  <table class="customers-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Mobile</th>
+        <th>Gender</th>
+        <th>Birth Date</th>
+        <th>Verified</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for customer in customers %}
+      <tr>
+        <td><strong>{{ customer.id }}</strong></td>
+        <td>{{ customer.name|default:"—" }}</td>
+        <td>{{ customer.email|default:"—" }}</td>
+        <td>{{ customer.mobile|default:"—" }}</td>
+        <td>{{ customer.gender|default:"—" }}</td>
+        <td>{{ customer.birth_date|default:"—" }}</td>
+        <td>
+          {% if customer.verified %}
+            <span style="color:#059669;font-weight:600">✓ Yes</span>
+          {% else %}
+            <span style="color:#b45309">✗ No</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>
+{% endblock %}

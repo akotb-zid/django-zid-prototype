@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}OAuth Callback — Zid Prototype{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1>OAuth Callback</h1>
+
+  <h2>Authorization code & token exchange result</h2>
+  <!-- debug is already a formatted JSON string from the view -->
+  <pre class="json-box">{{ debug }}</pre>
+
+  <p><a href="/">Back to home</a> — tokens saved to session.</p>
+  <p>Now you can go to <a href="/customers/?page=1&per_page=5">List customers</a>.</p>
+</div>
+{% endblock %}

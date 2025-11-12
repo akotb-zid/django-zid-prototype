@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block title %}Customer {{ customer_id }} — Zid Prototype{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1>Customer {{ customer_id }}</h1>
+
+  <div class="side-by-side">
+    <div class="side-box">
+      <h2>Request</h2>
+      <pre class="json-box">{{ req|safe }}</pre>
+    </div>
+    <div class="side-box">
+      <h2>Response</h2>
+      <pre class="json-box">{{ resp|safe }}</pre>
+    </div>
+  </div>
+
+  <p><a href="/customers/?page=1&per_page=5">Back to list</a> | <a href="/">Home</a></p>
+
+  {% if customer %}
+  <h2 style="margin-top:28px">Customer Details</h2>
+  <div class="customer-details">
+    {% if customer.id %}
+    <div class="detail-row">
+      <span class="detail-label">ID:</span>
+      <span class="detail-value">{{ customer.id }}</span>
+    </div>
+    {% endif %}
+    {% if customer.name %}
+    <div class="detail-row">
+      <span class="detail-label">Name:</span>
+      <span class="detail-value">{{ customer.name }}</span>
+    </div>
+    {% endif %}
+    {% if customer.email %}
+    <div class="detail-row">
+      <span class="detail-label">Email:</span>
+      <span class="detail-value"><a href="mailto:{{ customer.email }}">{{ customer.email }}</a></span>
+    </div>
+    {% endif %}
+    {% if customer.mobile %}
+    <div class="detail-row">
+      <span class="detail-label">Mobile:</span>
+      <span class="detail-value">{{ customer.mobile }}</span>
+    </div>
+    {% endif %}
+    {% if customer.gender %}
+    <div class="detail-row">
+      <span class="detail-label">Gender:</span>
+      <span class="detail-value">{{ customer.gender }}</span>
+    </div>
+    {% endif %}
+    {% if customer.birth_date %}
+    <div class="detail-row">
+      <span class="detail-label">Birth Date:</span>
+      <span class="detail-value">{{ customer.birth_date }}</span>
+    </div>
+    {% endif %}
+    {% if customer.verified %}
+    <div class="detail-row">
+      <span class="detail-label">Verified:</span>
+      <span class="detail-value">
+        {% if customer.verified %}
+          <span style="color:#059669;font-weight:600">✓ Yes</span>
+        {% else %}
+          <span style="color:#b45309">✗ No</span>
+        {% endif %}
+      </span>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
