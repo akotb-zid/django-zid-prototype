@@ -29,6 +29,13 @@ SECRET_KEY = "dev-secret-key-for-prototype"  # change for production
 
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "sutural-tasteless-charles.ngrok-free.dev"]
 
+# When using ngrok or other external tunnels that expose the site over HTTPS,
+# add the full origin (including scheme) to CSRF_TRUSTED_ORIGINS so Django will
+# accept POST requests coming from that origin while DEBUG=True for local testing.
+CSRF_TRUSTED_ORIGINS = [
+    "https://sutural-tasteless-charles.ngrok-free.dev",
+]
+
 
 # Application definition
 

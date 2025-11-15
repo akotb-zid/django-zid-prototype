@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Home — Zid Prototype{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1>Zid OAuth Prototype</h1>
+
+  <p>
+    <a class="button" href="/oauth/redirect/"><button>Login with Zid (start OAuth)</button></a>
+  </p>
+
+  <h2>Actions</h2>
+  <ul>
+    <li><a href="/customers/?page=1&per_page=5">List customers (page=1 per_page=5)</a></li>
+  </ul>
+
+  <h2>Session tokens (if any)</h2>
+  <pre class="json-box">{{ tokens|default:"No tokens in session" }}</pre>
+</div>
+{% endblock %}

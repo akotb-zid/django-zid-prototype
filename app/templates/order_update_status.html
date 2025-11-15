@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}Order Status Update — Zid Prototype{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1>Order Status Update</h1>
+
+  {% if success %}
+    <div style="background:#d1fae5;border:1px solid #6ee7b7;border-radius:8px;padding:16px;margin-bottom:16px">
+      <p style="margin:0;color:#065f46;font-weight:600">✓ Order status updated successfully!</p>
+    </div>
+  {% else %}
+    <div style="background:#fee2e2;border:1px solid #fecaca;border-radius:8px;padding:16px;margin-bottom:16px">
+      <p style="margin:0;color:#991b1b;font-weight:600">✗ Failed to update order status.</p>
+    </div>
+  {% endif %}
+
+  <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:16px;margin-bottom:16px">
+    <p style="margin:0;font-size:12px;color:#6b7280"><strong>Order ID:</strong> {{ order_id }}</p>
+    <p style="margin:8px 0 0 0;font-size:12px;color:#6b7280"><strong>New Status:</strong> {{ new_status }}</p>
+  </div>
+
+  <h2>API Response</h2>
+  <pre class="json-box">{{ resp|default:"No response data" }}</pre>
+
+  <div style="margin-top:20px;display:flex;gap:12px">
+    <a href="/orders/{{ order_id }}/" style="padding:8px 16px;background:#0b5cff;color:white;text-decoration:none;border-radius:4px;font-weight:600">View Order</a>
+    <a href="/orders/" style="padding:8px 16px;background:#f3f4f6;color:#000;text-decoration:none;border-radius:4px;font-weight:600">Back to Orders</a>
+  </div>
+</div>
+{% endblock %}

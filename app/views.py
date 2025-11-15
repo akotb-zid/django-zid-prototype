@@ -4,15 +4,34 @@ from urllib.parse import urlencode
 
 from django.conf import settings
 from django.http import HttpResponse, HttpResponseRedirect
+from django.shortcuts import redirect
+def logout_view(request):
+    """
+    Log out the user by clearing session tokens and redirecting to home.
+    """
+    request.session.flush()
+    return redirect("home")
 from django.shortcuts import render
 import requests
 
 def home(request):
     """
     Simple homepage with 'Login with Zid' button and quick token/session dump.
+    Shows login button if not logged in, shows store name if logged in.
     """
     tokens = request.session.get("zid_tokens")
-    return render(request, "home.html", {"tokens": json_module.dumps(tokens, indent=2) if tokens else "null"})
+    is_logged_in = bool(tokens)
+    store_name = None
+    
+    # Try to extract store name from tokens if available
+    if is_logged_in and isinstance(tokens, dict):
+        store_name = tokens.get("store_name") or tokens.get("name") or "Your Store"
+    
+    return render(request, "home.html", {
+        "tokens": json_module.dumps(tokens, indent=2) if tokens else "null",
+        "is_logged_in": is_logged_in,
+        "store_name": store_name
+    })
 
 
 def oauth_redirect(request):
@@ -184,3 +203,300 @@ def get_customer(request, customer_id):
         customer = data
 
     return render(request, "customer_detail.html", {"req": req_json, "resp": resp_json, "customer": customer, "customer_id": customer_id})
+
+
+def list_orders(request):
+    """
+    Call the Zid orders list endpoint and show request/response details.
+    Query params: page, per_page, order_status, customer_id, search_term, etc.
+    """
+    page = request.GET.get("page") or "1"
+    per_page = request.GET.get("per_page") or "10"
+    order_status = request.GET.get("order_status") or ""
+    search_term = request.GET.get("search_term") or ""
+
+    headers, err = _build_auth_headers(request.session)
+    if err:
+        return HttpResponse(f"Authentication required: {err} <a href='/'>Home</a>")
+
+    url = f"{settings.ZID_API_BASE}/managers/store/orders"
+    params = {
+        "page": page,
+        "per_page": per_page,
+    }
+    if order_status:
+        params["order_status"] = order_status
+    if search_term:
+        params["search_term"] = search_term
+
+    # Save the request details and response for debugging
+    req_info = {"method": "GET", "url": url, "params": params, "headers": headers}
+    req_json = json_module.dumps(req_info, indent=2)
+
+    resp = requests.get(url, headers=headers, params=params)
+    # try to parse json, fallback to text
+    try:
+        data = resp.json()
+    except Exception:
+        data = {"raw": resp.text}
+
+    resp_info = {"status_code": resp.status_code, "headers": dict(resp.headers), "body": data}
+    resp_json = json_module.dumps(resp_info, indent=2)
+
+    # Extract orders list from response for display
+    orders = []
+    if isinstance(data, dict) and "orders" in data:
+        orders = data.get("orders", [])
+    elif isinstance(data, dict) and "data" in data:
+        orders = data.get("data", [])
+    elif isinstance(data, list):
+        orders = data
+
+    # Normalize each order into a simple dict for templates to avoid template lookup errors
+    normalized = []
+    for o in orders:
+        try:
+            # attempt dictionary-style access safely
+            oid = o.get("id") or o.get("invoice_number") or o.get("order_id") or o.get("code")
+        except Exception:
+            oid = None
+
+        # customer name could be nested
+        customer_name = None
+        try:
+            cust = o.get("customer") if isinstance(o, dict) else None
+            if isinstance(cust, dict):
+                customer_name = cust.get("name") or cust.get("full_name")
+        except Exception:
+            customer_name = None
+        if not customer_name:
+            customer_name = o.get("customer_name") or o.get("customer_display_name")
+
+        # status extraction
+        status = None
+        try:
+            s = o.get("order_status") or o.get("display_status") or o.get("status")
+            if isinstance(s, dict):
+                status = s.get("name") or s.get("code")
+            else:
+                status = s
+        except Exception:
+            status = None
+
+        # total and created
+        total = o.get("order_total_string") or o.get("order_total") or o.get("total")
+        created = o.get("created_at") or o.get("created") or o.get("issue_date")
+
+        normalized.append({
+            "id": oid,
+            "customer_name": customer_name,
+            "order_status": status,
+            "total": total,
+            "created_at": created,
+            # keep original for debugging if needed
+            "raw": o,
+        })
+
+    return render(request, "orders.html", {
+        "req": req_json,
+        "resp": resp_json,
+        "orders": normalized,
+        "page": page,
+        "per_page": per_page,
+        "order_status": order_status,
+        "search_term": search_term,
+    })
+
+
+def get_order(request, order_id):
+    """
+    Retrieve single order by ID and show request/response.
+    """
+    headers, err = _build_auth_headers(request.session)
+    if err:
+        return HttpResponse(f"Authentication required: {err} <a href='/'>Home</a>")
+
+    url = f"{settings.ZID_API_BASE}/managers/store/orders/{order_id}/view"
+    req_info = {"method": "GET", "url": url, "headers": headers}
+    req_json = json_module.dumps(req_info, indent=2)
+    resp = requests.get(url, headers=headers)
+    try:
+        data = resp.json()
+    except Exception:
+        data = {"raw": resp.text}
+    resp_info = {"status_code": resp.status_code, "headers": dict(resp.headers), "body": data}
+    resp_json = json_module.dumps(resp_info, indent=2)
+
+    # Extract order data for display (keep original raw for debugging)
+    order_raw = {}
+    if isinstance(data, dict) and "order" in data:
+        order_raw = data.get("order", {})
+    elif isinstance(data, dict) and "data" in data:
+        order_raw = data.get("data", {})
+    elif isinstance(data, dict):
+        order_raw = data
+
+    # Normalize order into simple keys for template safety
+    oid = None
+    try:
+        oid = order_raw.get("id") or order_raw.get("invoice_number") or order_raw.get("order_id") or order_raw.get("code")
+    except Exception:
+        oid = None
+
+    customer_name = None
+    customer_email = None
+    try:
+        cust = order_raw.get("customer") if isinstance(order_raw, dict) else None
+        if isinstance(cust, dict):
+            customer_name = cust.get("name") or cust.get("full_name")
+            customer_email = cust.get("email")
+    except Exception:
+        customer_name = None
+        customer_email = None
+    if not customer_name:
+        customer_name = order_raw.get("customer_name") or order_raw.get("customer_display_name")
+
+    status = None
+    try:
+        s = order_raw.get("order_status") or order_raw.get("display_status") or order_raw.get("status")
+        if isinstance(s, dict):
+            status = s.get("name") or s.get("code") or s.get("id")
+        else:
+            status = s
+    except Exception:
+        status = None
+
+    total = order_raw.get("order_total_string") or order_raw.get("order_total") or order_raw.get("total") or order_raw.get("total_string")
+    created = order_raw.get("created_at") or order_raw.get("created") or order_raw.get("issue_date")
+    updated = order_raw.get("updated_at") or order_raw.get("updated")
+    payment_status = order_raw.get("payment_status") or (order_raw.get("payment") or {}).get("transaction_status")
+
+    order = {
+        "id": oid,
+        "customer_name": customer_name,
+        "customer_email": customer_email,
+        "order_status": status,
+        "total": total,
+        "created_at": created,
+        "updated_at": updated,
+        "payment_status": payment_status,
+        # include raw copy for advanced display if needed
+        "raw": order_raw,
+    }
+
+    # Get available statuses for the dropdown
+    statuses = _get_order_statuses(request.session)
+
+    return render(request, "order_detail.html", {
+        "req": req_json,
+        "resp": resp_json,
+        "order": order,
+        "order_raw": order_raw,
+        "order_id": order_id,
+        "statuses": statuses,
+    })
+
+
+def _get_order_statuses(session):
+    """
+    Get available order statuses from Zid API.
+    Falls back to standard statuses if API fails.
+    Returns list of status objects.
+    """
+    # Standard Zid order statuses (always available as fallback)
+    standard_statuses = [
+        {"code": "new", "name": "جديد", "id": "new"},
+        {"code": "preparing", "name": "قيد التحضير", "id": "preparing"},
+        {"code": "ready", "name": "جاهز", "id": "ready"},
+        {"code": "indelivery", "name": "قيد التسليم", "id": "indelivery"},
+        {"code": "delivered", "name": "تم التسليم", "id": "delivered"},
+        {"code": "cancelled", "name": "ملغي", "id": "cancelled"},
+    ]
+
+    headers, err = _build_auth_headers(session)
+    if err:
+        return standard_statuses
+
+    url = f"{settings.ZID_API_BASE}/managers/store/orders/custom-statuses"
+    try:
+        resp = requests.get(url, headers=headers)
+        data = resp.json()
+        if isinstance(data, dict) and "statuses" in data:
+            api_statuses = data.get("statuses", [])
+            # Return API statuses if available, otherwise use standard
+            return api_statuses if api_statuses else standard_statuses
+        elif isinstance(data, list):
+            return data if data else standard_statuses
+    except Exception:
+        pass
+    return standard_statuses
+
+
+def get_order_statuses(request):
+    """
+    API endpoint to get available order statuses.
+    Returns JSON response.
+    """
+    headers, err = _build_auth_headers(request.session)
+    if err:
+        return HttpResponse(json_module.dumps({"error": err}), content_type="application/json", status=400)
+
+    url = f"{settings.ZID_API_BASE}/managers/store/orders/custom-statuses"
+    try:
+        resp = requests.get(url, headers=headers)
+        data = resp.json()
+        return HttpResponse(json_module.dumps(data), content_type="application/json")
+    except Exception as e:
+        return HttpResponse(json_module.dumps({"error": str(e)}), content_type="application/json", status=500)
+
+
+def update_order_status(request, order_id):
+    """
+    Update order status by ID.
+    Expects POST request with 'new_status' in the body or GET params.
+    """
+    if request.method != "POST":
+        return HttpResponse("Method not allowed. Use POST.", status=405)
+
+    new_status = request.POST.get("new_status") or request.GET.get("new_status")
+    if not new_status:
+        return HttpResponse("Missing 'new_status' parameter.", status=400)
+
+    # Optional inventory address id (required for some transitions, e.g. ready -> shipped)
+    inventory_address_id = request.POST.get("inventory_address_id") or request.GET.get("inventory_address_id")
+
+    headers, err = _build_auth_headers(request.session)
+    if err:
+        return HttpResponse(f"Authentication required: {err} <a href='/'>Home</a>")
+
+    url = f"{settings.ZID_API_BASE}/managers/store/orders/{order_id}/change-order-status"
+    # The Zid API expects form data with the key 'order_status' (or multipart/form-data).
+    # Sending as form-encoded data (requests will set Content-Type: application/x-www-form-urlencoded)
+    # or multipart/form-data (if files are present) is required. Do NOT send JSON with key 'status'.
+    payload = {"order_status": new_status}
+    if inventory_address_id:
+        payload["inventory_address_id"] = inventory_address_id
+
+    try:
+        resp = requests.post(url, headers=headers, data=payload)
+        try:
+            data = resp.json()
+        except Exception:
+            data = {"raw": resp.text}
+
+        resp_info = {
+            "status_code": resp.status_code,
+            "headers": dict(resp.headers),
+            "body": data,
+        }
+        resp_json = json_module.dumps(resp_info, indent=2)
+
+        # Redirect back to order detail with success message or error
+        return render(request, "order_update_status.html", {
+            "order_id": order_id,
+            "new_status": new_status,
+            "resp": resp_json,
+            "success": resp.status_code < 400,
+        })
+    except Exception as e:
+        return HttpResponse(f"Error updating order status: {str(e)}", status=500)

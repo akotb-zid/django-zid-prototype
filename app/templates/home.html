@@ -5,13 +5,29 @@
 <div class="card">
   <h1>Zid OAuth Prototype</h1>
 
-  <p>
-    <a class="button" href="/oauth/redirect/"><button>Login with Zid (start OAuth)</button></a>
-  </p>
+  {% if is_logged_in %}
+    <div style="background:#f0f7ff;border:1px solid #bfdbfe;border-radius:8px;padding:16px;margin-bottom:16px">
+      <p style="margin:0;color:#0c4a6e;font-weight:600">✓ Logged in as: <strong>{{ store_name }}</strong></p>
+    </div>
+    <p style="margin-bottom:12px">
+      <a href="/customers/?page=1&per_page=5" style="color:#0b5cff;text-decoration:none;font-weight:600">View Customers →</a>
+    </p>
+    <p style="margin-bottom:12px">
+      <a href="/orders/?page=1&per_page=10" style="color:#0b5cff;text-decoration:none;font-weight:600">View Orders →</a>
+    </p>
+    <p>
+      <a href="/logout/" style="color:#ef4444;text-decoration:none;font-weight:600">Sign out</a>
+    </p>
+  {% else %}
+    <p>
+      <a class="button" href="/oauth/redirect/"><button>Login with Zid (start OAuth)</button></a>
+    </p>
+  {% endif %}
 
   <h2>Actions</h2>
   <ul>
     <li><a href="/customers/?page=1&per_page=5">List customers (page=1 per_page=5)</a></li>
+    <li><a href="/orders/?page=1&per_page=10">List orders (page=1 per_page=10)</a></li>
   </ul>
 
   <h2>Session tokens (if any)</h2>
