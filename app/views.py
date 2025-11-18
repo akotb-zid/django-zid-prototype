@@ -405,12 +405,12 @@ def _get_order_statuses(session):
     """
     # Standard Zid order statuses (always available as fallback)
     standard_statuses = [
-        {"code": "new", "name": "جديد", "id": "new"},
-        {"code": "preparing", "name": "قيد التحضير", "id": "preparing"},
-        {"code": "ready", "name": "جاهز", "id": "ready"},
-        {"code": "indelivery", "name": "قيد التسليم", "id": "indelivery"},
-        {"code": "delivered", "name": "تم التسليم", "id": "delivered"},
-        {"code": "cancelled", "name": "ملغي", "id": "cancelled"},
+        {"code": "new", "name": "new", "id": "new"},
+        {"code": "preparing", "name": "preparing", "id": "preparing"},
+        {"code": "ready", "name": "ready", "id": "ready"},
+        {"code": "indelivery", "name": "indelivery", "id": "indelivery"},
+        {"code": "delivered", "name": "delivered", "id": "delivered"},
+        {"code": "cancelled", "name": "cancelled", "id": "cancelled"},
     ]
 
     headers, err = _build_auth_headers(session)
@@ -500,3 +500,101 @@ def update_order_status(request, order_id):
         })
     except Exception as e:
         return HttpResponse(f"Error updating order status: {str(e)}", status=500)
+
+
+def api_console(request):
+    """
+    Simple API console to send arbitrary requests to Zid API (or any URL).
+    By default it will include Authorization and X-Manager-Token headers built from session tokens.
+    """
+    result_req = None
+    result_resp = None
+    error = None
+
+    if request.method == "POST":
+        url = request.POST.get("endpoint") or ""
+        method = (request.POST.get("method") or "GET").upper()
+        body = request.POST.get("body") or ""
+        content_type = request.POST.get("content_type") or "application/json"
+        extra_headers_text = request.POST.get("extra_headers") or ""
+
+        if not url:
+            error = "Endpoint is required"
+        else:
+            # Build default headers from session tokens
+            headers, err = _build_auth_headers(request.session)
+            if err:
+                # still allow sending if no tokens, but show message
+                headers = {"Accept": "application/json"}
+            else:
+                # ensure Accept header
+                headers.setdefault("Accept", "application/json")
+
+            # Merge extra headers if provided as JSON (best-effort)
+            if extra_headers_text:
+                try:
+                    extra = json_module.loads(extra_headers_text)
+                    if isinstance(extra, dict):
+                        headers.update({k: str(v) for k, v in extra.items()})
+                except Exception:
+                    # try parsing as key:value lines
+                    for line in extra_headers_text.splitlines():
+                        if ":" in line:
+                            k, v = line.split(":", 1)
+                            headers[k.strip()] = v.strip()
+
+            # Prepare request payload
+            try:
+                if content_type and 'json' in content_type.lower():
+                    # try to parse body as JSON
+                    json_payload = None
+                    data_payload = None
+                    if body.strip():
+                        try:
+                            json_payload = json_module.loads(body)
+                        except Exception:
+                            # send raw text as body if cannot parse
+                            data_payload = body
+                    else:
+                        json_payload = None
+                    send_kwargs = { }
+                    if json_payload is not None:
+                        send_kwargs['json'] = json_payload
+                    elif data_payload is not None:
+                        send_kwargs['data'] = data_payload
+                else:
+                    # form or other content types
+                    send_kwargs = {'data': body} if body else {}
+
+                # Save request info for display
+                result_req = {
+                    "method": method,
+                    "url": url,
+                    "headers": headers,
+                    "body": body,
+                    "content_type": content_type,
+                }
+
+                # Perform the request
+                resp = requests.request(method, url, headers=headers, timeout=30, **send_kwargs)
+
+                # Parse response
+                try:
+                    resp_body = resp.json()
+                except Exception:
+                    resp_body = resp.text
+
+                result_resp = {
+                    "status_code": resp.status_code,
+                    "headers": dict(resp.headers),
+                    "body": resp_body,
+                }
+            except Exception as e:
+                error = str(e)
+
+    # Render console template
+    return render(request, "console.html", {
+        "req": json_module.dumps(result_req, indent=2) if result_req else "",
+        "resp": json_module.dumps(result_resp, indent=2) if result_resp else "",
+        "error": error,
+    })

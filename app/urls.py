@@ -13,4 +13,5 @@ urlpatterns = [
     path("orders/statuses/", views.get_order_statuses, name="get_order_statuses"),
     path("orders/<int:order_id>/update-status/", views.update_order_status, name="update_order_status"),
     path("logout/", views.logout_view, name="logout"),
+    path("console/", views.api_console, name="api_console"),
 ]

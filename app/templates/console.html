@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block title %}API Console — Zid Prototype{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1>API Console</h1>
+  <p style="color:#6b7280">Send custom requests to Zid API. Authorization and X-Manager-Token are added automatically from your session.</p>
+
+  {% if error %}
+    <div style="background:#fee2e2;border:1px solid #fecaca;border-radius:8px;padding:12px;margin-bottom:12px;color:#991b1b">{{ error }}</div>
+  {% endif %}
+
+  <form method="POST" action="" style="margin-bottom:16px">
+    {% csrf_token %}
+    <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;margin-bottom:8px">
+      <div>
+        <label style="display:block;font-size:12px;color:#6b7280;font-weight:600;margin-bottom:6px">Endpoint (full URL)</label>
+        <input name="endpoint" placeholder="https://api.zid.sa/v1/managers/webhooks" value="" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px">
+      </div>
+      <div>
+        <label style="display:block;font-size:12px;color:#6b7280;font-weight:600;margin-bottom:6px">Method</label>
+        <select name="method" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px">
+          <option>GET</option>
+          <option>POST</option>
+          <option>PUT</option>
+          <option>PATCH</option>
+          <option>DELETE</option>
+        </select>
+      </div>
+      <div>
+        <label style="display:block;font-size:12px;color:#6b7280;font-weight:600;margin-bottom:6px">Content-Type</label>
+        <select name="content_type" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px">
+          <option value="application/json">application/json</option>
+          <option value="application/x-www-form-urlencoded">application/x-www-form-urlencoded</option>
+          <option value="multipart/form-data">multipart/form-data</option>
+          <option value="text/plain">text/plain</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="margin-bottom:8px">
+      <label style="display:block;font-size:12px;color:#6b7280;font-weight:600;margin-bottom:6px">Body (JSON or raw)</label>
+      <textarea name="body" rows="6" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;">{% if req %}{% endif %}</textarea>
+    </div>
+
+    <div style="margin-bottom:12px">
+      <label style="display:block;font-size:12px;color:#6b7280;font-weight:600;margin-bottom:6px">Extra headers (JSON or key:value lines) — optional</label>
+      <textarea name="extra_headers" rows="3" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;"></textarea>
+    </div>
+
+    <div>
+      <button type="submit" style="padding:10px 18px;background:#0b5cff;color:white;border:none;border-radius:6px;font-weight:600">Send Request</button>
+      <a href="/" style="margin-left:12px;color:#0b5cff;text-decoration:none;font-weight:600">← Back</a>
+    </div>
+  </form>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+    <div>
+      <h3 style="margin-top:0">Request</h3>
+      <pre class="json-box">{{ req|default:"" }}</pre>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Response</h3>
+      <pre class="json-box">{{ resp|default:"" }}</pre>
+    </div>
+  </div>
+</div>
+{% endblock %}
